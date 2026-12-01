@@ -5,14 +5,14 @@ for root, _, files in os.walk(src):
     for f in files:
         if f.endswith('.lean'):
             p = os.path.join(root, f)
-            m = os.path.relpath(p, src)[:-5].replace('/', '.')
+            m = os.path.relpath(p, src)[:-5].replace(os.sep, '.')
             imps, lines = [], 0
             with open(p, encoding='utf-8', errors='replace') as fh:
                 for ln in fh:
                     lines += 1
                     s = ln.strip()
-                    if s.startswith('import '):
-                        imps += s.split()[1:]
+                    if s.startswith(('import ', 'public import ')):
+                        imps += s.partition('import ')[2].partition('--')[0].split()
             mods[m] = (imps, lines)
 deps = {m: [i for i in v[0] if i in mods] for m, v in mods.items()}
 sys.setrecursionlimit(1000000)
@@ -38,7 +38,7 @@ print("modules", len(mods), "lines", tot)
 print("critical path lines (Main)", cp['Main'], "depth", depth['Main'])
 print("max cp", max(cp.values()), "max depth", max(depth.values()))
 print("parallelism ratio total/cp = %.0f" % (tot / max(cp.values())))
-reach = set(); st = ['Main', 'Statements']
+reach = set(); st = ['Main']
 while st:
     n = st.pop()
     if n in reach: continue
